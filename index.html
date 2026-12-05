@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0b0c0f">
+<meta name="color-scheme" content="dark">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="BiggieBeats">
+<meta name="description" content="A pocket beat studio.">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" type="image/png" href="favicon-64.png">
+<link rel="preload" href="archivo-var.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="app.css">
+<title>BiggieBeats</title>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><radialGradient id="kg" cx="50%" cy="35%" r="65%"><stop offset="0" stop-color="#3d414b"/><stop offset="1" stop-color="#1b1d22"/></radialGradient></defs></svg>
+
+<div id="splash">
+  <div class="boot">
+    <div class="boot-pads" aria-hidden="true">
+      <i style="--i:0;--c:#ff5a3c"></i><i style="--i:1;--c:#ffad1f"></i><i style="--i:2;--c:#ffe04a"></i><i style="--i:3;--c:#93e04e"></i>
+      <i style="--i:4;--c:#2fd6b5"></i><i style="--i:5;--c:#45b8ff"></i><i style="--i:6;--c:#9a7bff"></i><i style="--i:7;--c:#ff62b6"></i>
+      <i style="--i:8;--c:#ff62b6"></i><i style="--i:9;--c:#9a7bff"></i><i style="--i:10;--c:#45b8ff"></i><i style="--i:11;--c:#2fd6b5"></i>
+      <i style="--i:12;--c:#93e04e"></i><i style="--i:13;--c:#ffe04a"></i><i style="--i:14;--c:#ffad1f"></i><i style="--i:15;--c:#ff5a3c"></i>
+    </div>
+    <h1 class="wordmark">Biggie<span>Beats</span></h1>
+    <p>Your pocket beat studio</p>
+    <button class="enter" id="enter">Enter the studio</button>
+  </div>
+  <div class="credit">Turn your sound up</div>
+</div>
+
+<div class="app" id="app">
+  <header class="bar">
+    <div class="bar-a">
+      <span class="mark-slot"></span>
+      <button class="beatname" id="beatName" aria-label="Your beats"><span>Beat</span><svg class="ico" viewBox="0 0 24 24"><path d="m6 9.5 6 6 6-6"/></svg></button>
+      <div class="tools">
+        <button class="tool" id="undo" aria-label="Undo"><svg class="ico" viewBox="0 0 24 24"><path d="M9 14 4.5 9.5 9 5"/><path d="M4.5 9.5H15a5 5 0 0 1 0 10h-3"/></svg></button>
+        <button class="tool" id="redo" aria-label="Redo"><svg class="ico" viewBox="0 0 24 24"><path d="m15 14 4.5-4.5L15 5"/><path d="M19.5 9.5H9a5 5 0 0 0 0 10h3"/></svg></button>
+        <button class="tool lit" id="exportBtn" aria-label="Export beat"><svg class="ico" viewBox="0 0 24 24"><path d="M12 3.5v11"/><path d="m7.5 8 4.5-4.5L16.5 8"/><path d="M5 12.5V19a1.5 1.5 0 0 0 1.5 1.5h11A1.5 1.5 0 0 0 19 19v-6.5"/></svg></button>
+      </div>
+    </div>
+    <div class="bar-b">
+      <button class="tp play" id="play" aria-label="Play"></button>
+      <button class="tp rec" id="rec" aria-label="Record"><svg class="ico fill" viewBox="0 0 24 24"><circle cx="12" cy="12" r="6.5"/></svg></button>
+      <button class="display" id="tempo" aria-label="Tempo and key">
+        <canvas id="viz"></canvas>
+        <span class="bpm"><b id="bpmv">140</b><span>BPM</span></span>
+        <span class="meta"><b id="meta1"></b><span id="meta2"></span></span>
+      </button>
+    </div>
+  </header>
+
+  <main class="views">
+    <section class="view" id="v-beat" aria-label="Beat"></section>
+    <section class="view" id="v-pads" aria-label="Pads"></section>
+    <section class="view" id="v-mix" aria-label="Mixer"></section>
+    <section class="view" id="v-song" aria-label="Song"></section>
+  </main>
+
+  <nav class="tabs" aria-label="Sections">
+    <button class="tab" data-tab="beat"><svg class="ico" viewBox="0 0 24 24"><rect x="3.5" y="3.5" width="7" height="7" rx="1.8"/><rect x="13.5" y="3.5" width="7" height="7" rx="1.8"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.8"/><rect x="13.5" y="13.5" width="7" height="7" rx="1.8"/></svg>Beat</button>
+    <button class="tab" data-tab="pads"><svg class="ico" viewBox="0 0 24 24"><rect x="3.5" y="3.5" width="17" height="17" rx="3"/><circle cx="9" cy="9" r="1.6"/><circle cx="15" cy="9" r="1.6"/><circle cx="9" cy="15" r="1.6"/><circle cx="15" cy="15" r="1.6"/></svg>Pads</button>
+    <button class="tab" data-tab="mix"><svg class="ico" viewBox="0 0 24 24"><path d="M6 4v16M12 4v16M18 4v16"/><rect x="3.8" y="12" width="4.4" height="3.2" rx="1"/><rect x="9.8" y="6.5" width="4.4" height="3.2" rx="1"/><rect x="15.8" y="14" width="4.4" height="3.2" rx="1"/></svg>Mix</button>
+    <button class="tab" data-tab="song"><svg class="ico" viewBox="0 0 24 24"><rect x="3" y="7" width="5.5" height="10" rx="1.4"/><rect x="10" y="7" width="4" height="10" rx="1.4"/><rect x="16" y="7" width="5" height="10" rx="1.4"/></svg>Song</button>
+  </nav>
+</div>
+
+<div class="scrim" id="scrim"></div>
+<div class="sheet" id="sheet" role="dialog" aria-modal="true" aria-labelledby="sheetTitle">
+  <div class="grab"></div>
+  <div class="sheet-h"><h2 id="sheetTitle"></h2><button class="tool" id="sheetClose" aria-label="Close"><svg class="ico" viewBox="0 0 24 24"><path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/></svg></button></div>
+  <div class="sheet-b" id="sheetBody"></div>
+</div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script type="module" src="app.js"></script>
+</body>
+</html>
