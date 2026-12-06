@@ -927,6 +927,54 @@ var DEMOS = [
   ])
 ];
 
+// app/js/audio/session.js
+var mics = 0;
+var set = (t) => {
+  try {
+    if (navigator.audioSession && navigator.audioSession.type !== t) navigator.audioSession.type = t;
+  } catch {
+  }
+};
+var audioSession = {
+  playback() {
+    if (!mics) set("playback");
+  },
+  micOpening() {
+    mics++;
+    set("play-and-record");
+  },
+  micClosed() {
+    if (mics > 0) mics--;
+    if (!mics) set("playback");
+  }
+};
+async function openMicStream(constraints) {
+  audioSession.micOpening();
+  let s;
+  try {
+    s = await navigator.mediaDevices.getUserMedia(constraints);
+  } catch (e) {
+    audioSession.micClosed();
+    throw e;
+  }
+  let live = true;
+  const release = () => {
+    if (live) {
+      live = false;
+      audioSession.micClosed();
+    }
+  };
+  s.getTracks().forEach((t) => {
+    const stop = t.stop.bind(t);
+    t.stop = () => {
+      stop();
+      release();
+    };
+    t.addEventListener("ended", release);
+  });
+  return s;
+}
+
 // app/js/engine.js
 init_theory();
 
@@ -1752,40 +1800,40 @@ function anySolo(project) {
 }
 function applyMix(bus, project, immediate) {
   const m = project.mix, ctx = bus.input.context, t = ctx.currentTime;
-  const set2 = (param, v) => immediate ? param.value = v : param.setTargetAtTime(v, t, 0.015);
+  const set3 = (param, v) => immediate ? param.value = v : param.setTargetAtTime(v, t, 0.015);
   const solo = anySolo(project);
   const strip = (c, x) => {
     const on = !x.mute && (!solo || x.solo);
-    set2(c.vol.gain, on ? volGain(x.vol) : 0);
-    set2(c.pan.pan, x.pan);
-    set2(c.send.gain, x.send * 0.9);
-    set2(c.dsend.gain, x.dly * 0.8);
+    set3(c.vol.gain, on ? volGain(x.vol) : 0);
+    set3(c.pan.pan, x.pan);
+    set3(c.send.gain, x.send * 0.9);
+    set3(c.dsend.gain, x.dly * 0.8);
   };
   (project.inst || []).forEach((x) => strip(bus.chan(x.id, "music"), x));
   (project.audio || []).forEach((x) => strip(bus.chan(x.id, "vocals"), x));
   const g = project.groups || { music: 1, vocals: 1 };
-  set2(bus.groups.music.gain, g.music);
-  set2(bus.groups.vocals.gain, g.vocals);
+  set3(bus.groups.music.gain, g.music);
+  set3(bus.groups.vocals.gain, g.vocals);
   const anySoloBeat = solo;
   m.tracks.forEach((x, i) => {
     const on = !x.mute && (!anySoloBeat || x.solo);
     const tr = bus.tracks[i];
-    set2(tr.vol.gain, on ? volGain(x.vol) : 0);
-    set2(tr.pan.pan, x.pan);
-    set2(tr.send.gain, x.send * 0.9);
-    set2(tr.dsend.gain, x.dly * 0.8);
-    set2(tr.f.frequency, cutoffHz(x.cutoff));
+    set3(tr.vol.gain, on ? volGain(x.vol) : 0);
+    set3(tr.pan.pan, x.pan);
+    set3(tr.send.gain, x.send * 0.9);
+    set3(tr.dsend.gain, x.dly * 0.8);
+    set3(tr.f.frequency, cutoffHz(x.cutoff));
   });
   const dt = stepDuration(project.bpm) * 3;
-  set2(bus.dl.delayTime, dt);
-  set2(bus.dr.delayTime, dt);
-  set2(bus.tone.frequency, toneHz(m.tone));
-  set2(bus.verbOut.gain, m.reverb * 0.7);
-  set2(bus.dlyOut.gain, m.delay * 0.8);
+  set3(bus.dl.delayTime, dt);
+  set3(bus.dr.delayTime, dt);
+  set3(bus.tone.frequency, toneHz(m.tone));
+  set3(bus.verbOut.gain, m.reverb * 0.7);
+  set3(bus.dlyOut.gain, m.delay * 0.8);
   bus.drive.curve = driveCurve(1 + m.punch * 2.2);
-  set2(bus.glue.threshold, -8 - m.punch * 16);
-  set2(bus.makeup.gain, 0.85 + m.punch * 0.75);
-  set2(bus.out.gain, m.master * m.master * 1.1);
+  set3(bus.glue.threshold, -8 - m.punch * 16);
+  set3(bus.makeup.gain, 0.85 + m.punch * 0.75);
+  set3(bus.out.gain, m.master * m.master * 1.1);
 }
 async function prepareAssets(project, sampleRate) {
   const kp = kitParams(project.kit);
@@ -1911,10 +1959,7 @@ function createEngine({ getProject, getPlayPattern, onBar, getContextOptions }) 
         bus = buildBus(ctx, getProject());
         eng.prepare();
       }
-      try {
-        if (navigator.audioSession) navigator.audioSession.type = "playback";
-      } catch {
-      }
+      audioSession.playback();
       if (ctx.state !== "running") ctx.resume().catch(() => {
       });
       const b = ctx.createBuffer(1, 1, ctx.sampleRate), s = ctx.createBufferSource();
@@ -2469,14 +2514,14 @@ function chainFor(bus, track2) {
 }
 function applyTrackFx(bus, track2) {
   const c = chainFor(bus, track2), t = bus.input.context.currentTime, fx = track2.fx;
-  const set2 = (p, v) => p.setTargetAtTime(v, t, 0.02);
-  set2(c.hp.frequency, track2.kind === "import" ? 20 : 75);
-  set2(c.low.gain, fx.low);
-  set2(c.mid.gain, fx.mid);
-  set2(c.high.gain, fx.high);
-  set2(c.comp.threshold, -6 - fx.comp * 26);
-  set2(c.comp.ratio, 1 + fx.comp * 5);
-  set2(c.makeup.gain, 1 + fx.comp * 0.9);
+  const set3 = (p, v) => p.setTargetAtTime(v, t, 0.02);
+  set3(c.hp.frequency, track2.kind === "import" ? 20 : 75);
+  set3(c.low.gain, fx.low);
+  set3(c.mid.gain, fx.mid);
+  set3(c.high.gain, fx.high);
+  set3(c.comp.threshold, -6 - fx.comp * 26);
+  set3(c.comp.ratio, 1 + fx.comp * 5);
+  set3(c.makeup.gain, 1 + fx.comp * 0.9);
 }
 function playClip(ctx, chain3, buf, clip, fx, time, from, out) {
   const end = clip.start + clip.dur;
@@ -2625,7 +2670,7 @@ var get = (k) => {
     return null;
   }
 };
-var set = (k, v) => {
+var set2 = (k, v) => {
   try {
     localStorage.setItem(K + k, v);
     return true;
@@ -2661,7 +2706,7 @@ var storage = {
     return parseProject(get("p:" + id2));
   },
   save(p) {
-    const ok = set("p:" + p.id, JSON.stringify(p));
+    const ok = set2("p:" + p.id, JSON.stringify(p));
     const idx = storage.index().filter((x) => x.id !== p.id);
     const hits2 = p.patterns[0].map((r) => r.map(Boolean));
     const clips = (p.audio || []).reduce((n, t) => n + t.clips.length, 0);
@@ -2682,17 +2727,17 @@ var storage = {
       inst: (p.inst || []).length,
       s2b: !!p.s2b
     });
-    return set("index", JSON.stringify(idx)) && ok;
+    return set2("index", JSON.stringify(idx)) && ok;
   },
   remove(id2) {
     del("p:" + id2);
-    set("index", JSON.stringify(storage.index().filter((x) => x.id !== id2)));
+    set2("index", JSON.stringify(storage.index().filter((x) => x.id !== id2)));
   },
   current() {
     return get("current");
   },
   setCurrent(id2) {
-    set("current", id2);
+    set2("current", id2);
   },
   pref(k, d) {
     try {
@@ -2703,7 +2748,7 @@ var storage = {
     }
   },
   setPref(k, v) {
-    set("pref:" + k, JSON.stringify(v));
+    set2("pref:" + k, JSON.stringify(v));
   },
   all() {
     return storage.index().map((x) => storage.load(x.id)).filter(Boolean);
@@ -2718,7 +2763,7 @@ var storage = {
     }
   },
   saveAlbums(list) {
-    return set("albums", JSON.stringify(list));
+    return set2("albums", JSON.stringify(list));
   },
   // Song ideas: quick notes not tied to a song. { id, text, created }
   ideas() {
@@ -2730,7 +2775,7 @@ var storage = {
     }
   },
   saveIdeas(list) {
-    return set("ideas", JSON.stringify(list));
+    return set2("ideas", JSON.stringify(list));
   }
 };
 
@@ -2815,14 +2860,14 @@ function buzz() {
   } catch {
   }
 }
-function drag(el2, { get: get2, set: set2, mode = "y", sens = 55e-4, reset, onEnd }) {
+function drag(el2, { get: get2, set: set3, mode = "y", sens = 55e-4, reset, onEnd }) {
   let start = null, lastTap = 0;
   el2.addEventListener("pointerdown", (e) => {
     e.preventDefault();
     el2.setPointerCapture(e.pointerId);
     const now2 = performance.now();
     if (reset != null && now2 - lastTap < 300) {
-      set2(reset);
+      set3(reset);
       lastTap = 0;
       return;
     }
@@ -2832,14 +2877,14 @@ function drag(el2, { get: get2, set: set2, mode = "y", sens = 55e-4, reset, onEn
   });
   const abs = (e) => {
     const r = el2.getBoundingClientRect();
-    set2(clamp2((e.clientX - r.left) / r.width, 0, 1));
+    set3(clamp2((e.clientX - r.left) / r.width, 0, 1));
   };
   el2.addEventListener("pointermove", (e) => {
     if (!start) return;
     if (mode === "x") return abs(e);
     const r = el2.getBoundingClientRect();
     const d = mode === "fader" ? (start.y - e.clientY) / Math.max(40, r.height - 22) : (start.y - e.clientY) * sens * (e.shiftKey ? 0.25 : 1);
-    set2(clamp2(start.v + d, 0, 1));
+    set3(clamp2(start.v + d, 0, 1));
   });
   const end = () => {
     if (start) {
@@ -2862,7 +2907,7 @@ var arc = (v, color) => {
     <circle cx="26" cy="26" r="14.5" fill="url(#kg)" stroke="rgba(255,255,255,.09)"/>
     <line x1="26" y1="26" x2="${26 + (px - 26) * 0.62}" y2="${26 + (py - 26) * 0.62}" stroke="#f1f2f4" stroke-width="2.4" stroke-linecap="round"/></svg>`;
 };
-function knob(el2, { label, get: get2, set: set2, fmt: fmt2 = (v) => Math.round(v * 100), color = "#eef0f4", reset = null, onEnd }) {
+function knob(el2, { label, get: get2, set: set3, fmt: fmt2 = (v) => Math.round(v * 100), color = "#eef0f4", reset = null, onEnd }) {
   el2.classList.add("knob");
   el2.innerHTML = `<span class="kl">${esc(label)}</span><div class="kk"></div><span class="kv"></span>`;
   const kk = el2.querySelector(".kk"), kv = el2.querySelector(".kv");
@@ -2875,14 +2920,14 @@ function knob(el2, { label, get: get2, set: set2, fmt: fmt2 = (v) => Math.round(
   el2.setAttribute("aria-label", label);
   el2.tabIndex = 0;
   drag(el2, { get: get2, set: (v) => {
-    set2(v);
+    set3(v);
     paint();
   }, reset, onEnd });
   el2.addEventListener("keydown", (e) => {
     const d = { ArrowUp: 0.02, ArrowRight: 0.02, ArrowDown: -0.02, ArrowLeft: -0.02 }[e.key];
     if (d) {
       e.preventDefault();
-      set2(clamp2(get2() + d, 0, 1));
+      set3(clamp2(get2() + d, 0, 1));
       paint();
       onEnd && onEnd();
     }
@@ -2890,7 +2935,7 @@ function knob(el2, { label, get: get2, set: set2, fmt: fmt2 = (v) => Math.round(
   paint();
   return { paint };
 }
-function slider(el2, { get: get2, set: set2, color, onEnd }) {
+function slider(el2, { get: get2, set: set3, color, onEnd }) {
   el2.classList.add("slider");
   el2.innerHTML = '<div class="tr"></div><div class="fl2"></div><div class="th"></div>';
   if (color) el2.style.setProperty("--c", color);
@@ -2903,14 +2948,14 @@ function slider(el2, { get: get2, set: set2, color, onEnd }) {
   el2.tabIndex = 0;
   el2.setAttribute("role", "slider");
   drag(el2, { get: get2, mode: "x", set: (v) => {
-    set2(v);
+    set3(v);
     paint();
   }, onEnd });
   el2.addEventListener("keydown", (e) => {
     const d = { ArrowRight: 0.02, ArrowUp: 0.02, ArrowLeft: -0.02, ArrowDown: -0.02 }[e.key];
     if (d) {
       e.preventDefault();
-      set2(clamp2(get2() + d, 0, 1));
+      set3(clamp2(get2() + d, 0, 1));
       paint();
       onEnd && onEnd();
     }
@@ -3031,30 +3076,30 @@ var R = (rng2) => ({
 });
 function hats(kind, r, soft) {
   const out = empty();
-  const set2 = (i, v, roll = 1) => {
+  const set3 = (i, v, roll = 1) => {
     out[i] = newStep({ v: +(v * soft).toFixed(2), r: roll });
   };
   if (kind === "house") {
-    for (let i = 1; i < 16; i += 2) set2(i, r.chance(0.3) ? 0.7 : 0.45);
+    for (let i = 1; i < 16; i += 2) set3(i, r.chance(0.3) ? 0.7 : 0.45);
     return out;
   }
   if (kind === "sixteenths") {
-    for (let i = 0; i < 16; i++) if (!(i % 2) || r.chance(0.7)) set2(i, i % 2 ? 0.5 : 0.8);
+    for (let i = 0; i < 16; i++) if (!(i % 2) || r.chance(0.7)) set3(i, i % 2 ? 0.5 : 0.8);
     return out;
   }
   if (kind === "swing8") {
-    for (let i = 0; i < 16; i += 2) set2(i, i % 4 ? 0.6 : 0.85);
-    for (const i of [7, 15, 11]) if (r.chance(0.3)) set2(i, 0.4);
+    for (let i = 0; i < 16; i += 2) set3(i, i % 4 ? 0.6 : 0.85);
+    for (const i of [7, 15, 11]) if (r.chance(0.3)) set3(i, 0.4);
     return out;
   }
   if (kind === "drill") {
-    for (const i of [0, 3, 6, 8, 11, 14]) set2(i, 0.8);
-    for (const i of [5, 13, 15]) if (r.chance(0.5)) set2(i, 0.7, r.pick([2, 3, 3]));
+    for (const i of [0, 3, 6, 8, 11, 14]) set3(i, 0.8);
+    for (const i of [5, 13, 15]) if (r.chance(0.5)) set3(i, 0.7, r.pick([2, 3, 3]));
     return out;
   }
-  for (let i = 0; i < 16; i += 2) set2(i, 0.8);
+  for (let i = 0; i < 16; i += 2) set3(i, 0.8);
   for (const i of [3, 7, 11, 13, 14, 15]) {
-    if (r.chance(0.32)) set2(i, 0.7, r.pick([1, 2, 3, 3, 4]));
+    if (r.chance(0.32)) set3(i, 0.7, r.pick([1, 2, 3, 3, 4]));
   }
   return out;
 }
@@ -3105,20 +3150,20 @@ function keys(kind, r, soft) {
 }
 function perc(kind, r, soft) {
   const out = empty();
-  const set2 = (i, v) => {
+  const set3 = (i, v) => {
     out[i] = newStep({ v: +(v * soft).toFixed(2) });
   };
   if (kind === "shaker") {
-    for (let i = 1; i < 16; i += 2) set2(i, 0.45);
+    for (let i = 1; i < 16; i += 2) set3(i, 0.45);
     return out;
   }
   if (kind === "conga") {
-    for (const i of [3, 6, 11, 13]) if (r.chance(0.7)) set2(i, 0.65);
+    for (const i of [3, 6, 11, 13]) if (r.chance(0.7)) set3(i, 0.65);
     return out;
   }
   const spots = [3, 7, 11, 14, 15];
-  for (const i of spots) if (r.chance(0.35)) set2(i, 0.5);
-  if (!out.some(Boolean)) set2(r.pick(spots), 0.5);
+  for (const i of spots) if (r.chance(0.35)) set3(i, 0.5);
+  if (!out.some(Boolean)) set3(r.pick(spots), 0.5);
   return out;
 }
 function inspirePattern(kit, rng2 = Math.random) {
@@ -3677,18 +3722,18 @@ function mountMix(el2) {
       $(".cap", f).style.bottom = v * 100 + "%";
       f.setAttribute("aria-valuenow", Math.round(v * 100));
     };
-    const set2 = (v) => {
+    const set3 = (v) => {
       app.commit(() => {
         get2().vol = v;
       }, { key, mix: true, silent: true });
       paint();
     };
-    drag(f, { mode: "fader", get: () => get2().vol, reset, set: set2 });
+    drag(f, { mode: "fader", get: () => get2().vol, reset, set: set3 });
     f.addEventListener("keydown", (e) => {
       const d = { ArrowUp: 0.03, ArrowDown: -0.03 }[e.key];
       if (d) {
         e.preventDefault();
-        set2(Math.min(1, Math.max(0, get2().vol + d)));
+        set3(Math.min(1, Math.max(0, get2().vol + d)));
       }
     });
     return paint;
@@ -4819,7 +4864,7 @@ function recorder(b, ti, back) {
   btn.onclick = async () => {
     if (mr && mr.state === "recording") return stop();
     try {
-      stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false } });
+      stream = await openMicStream({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false } });
     } catch {
       rt.textContent = "Microphone access is blocked. You can allow it in your phone's Settings.";
       return;
@@ -6750,7 +6795,7 @@ function createRecorder(ctx, { deviceId = null, channels = 1 } = {}) {
     async open() {
       if (stream) return;
       if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) throw Object.assign(new Error("unsupported"), { name: "Unsupported" });
-      stream = await navigator.mediaDevices.getUserMedia({ audio: {
+      stream = await openMicStream({ audio: {
         deviceId: deviceId ? { exact: deviceId } : void 0,
         channelCount: channels,
         echoCancellation: false,
@@ -6985,10 +7030,6 @@ function playFrom(b) {
 async function openMic() {
   if (S.rec) return S.rec;
   const ctx = app.engine.unlock();
-  try {
-    if (navigator.audioSession) navigator.audioSession.type = "play-and-record";
-  } catch {
-  }
   const deviceId = storage.pref("micId", null) || null;
   const channels = +storage.pref("recChannels", 1) === 2 ? 2 : 1;
   let r = createRecorder(ctx, { deviceId, channels });
@@ -7002,10 +7043,6 @@ async function openMic() {
       toast("Your chosen mic wasn't found, so the built-in mic is on.");
     }
   } catch (e) {
-    try {
-      if (navigator.audioSession) navigator.audioSession.type = "playback";
-    } catch {
-    }
     throw e;
   }
   S.rec = r;
@@ -7022,10 +7059,6 @@ function closeMic() {
   } catch {
   }
   S.rec = null;
-  try {
-    if (navigator.audioSession) navigator.audioSession.type = "playback";
-  } catch {
-  }
 }
 function click(ctx, t, accent) {
   const o = ctx.createOscillator(), g = ctx.createGain();
@@ -7985,7 +8018,7 @@ SHEETS.studioTrack = (b, { id: id2 }) => {
     <p class="hint">Noise fix removes hiss and room sound. Pitch fix moves each note onto the key: a little sounds natural, all the way gives the robot effect. Double adds two copies of your voice, left and right.</p>
     <div class="row2" style="margin-top:14px"><button class="key st-ms m" data-a="mute">Mute</button><button class="key st-ms s" data-a="solo">Solo</button></div>
     <button class="key danger wide" data-a="del" style="margin-top:8px">${icon("trash")}Delete this track</button>`;
-  Object.entries(KNOBS).map(([k, [label, get2, set2, fmtv, reset, mode]]) => knob($(`[data-k=${k}]`, b), {
+  Object.entries(KNOBS).map(([k, [label, get2, set3, fmtv, reset, mode]]) => knob($(`[data-k=${k}]`, b), {
     label,
     color,
     reset,
@@ -7999,7 +8032,7 @@ SHEETS.studioTrack = (b, { id: id2 }) => {
       }
       app.commit((p) => {
         const t = trackOf(id2, p);
-        if (t) set2(t, v);
+        if (t) set3(t, v);
       }, { key: "st" + k + id2, mix: true, silent: true });
     },
     onEnd: () => {
@@ -8008,7 +8041,7 @@ SHEETS.studioTrack = (b, { id: id2 }) => {
         delete pend[k];
         app.commit((p) => {
           const t = trackOf(id2, p);
-          if (t) set2(t, v);
+          if (t) set3(t, v);
         }, { label });
         if (v >= 0.02 && tr() && tr().clips.length) toast("Cleaning up your vocals...");
         resync();
@@ -12791,12 +12824,12 @@ function mountSettings(el2) {
   document.addEventListener("pointerdown", once);
   el2.innerHTML = '<div class="scroll-y lib lb-settings"></div>';
   const root = el2.firstChild;
-  let mics = [], outs = [], perm = "", est = null, persisted = null, recs = null, unused = null, askClean = false, tests = {}, built = false;
+  let mics2 = [], outs = [], perm = "", est = null, persisted = null, recs = null, unused = null, askClean = false, tests = {}, built = false;
   const sw = (k, label, sub = "") => `<div class="lb-row"><span><b>${label}</b>${sub ? `<small>${sub}</small>` : ""}</span><button class="lb-sw${pref(k, false) ? " on" : ""}" role="switch" aria-checked="${!!pref(k, false)}" aria-label="${label}" data-sw="${k}"><i></i></button></div>`;
   const seg = (k, opts, cur) => `<div class="seg" data-seg="${k}">${opts.map(([v, n]) => `<button data-v="${v}" class="${String(cur) === String(v) ? "on" : ""}">${n}</button>`).join("")}</div>`;
   const group = (ic, title, inner) => `<section class="lb-group"><h3>${icon(ic)}${title}</h3>${inner}</section>`;
   async function loadDevices() {
-    [mics, outs] = await Promise.all([listInputs(), sinkOk() ? listOutputs() : Promise.resolve([])]);
+    [mics2, outs] = await Promise.all([listInputs(), sinkOk() ? listOutputs() : Promise.resolve([])]);
     try {
       if (navigator.permissions) perm = (await navigator.permissions.query({ name: "microphone" })).state;
     } catch {
@@ -12822,7 +12855,7 @@ function mountSettings(el2) {
   function draw() {
     const sr = pref("sampleRate", 0), lat = pref("latencyMs", null), ctx = app.engine.ctx;
     const estMs = ctx ? Math.round(((ctx.baseLatency || 0) + (ctx.outputLatency || 0)) * 1e3 + 10) : null;
-    const micOpts = [["", "Default microphone"], ...mics.filter((m) => m.id && m.id !== "default").map((m) => [m.id, m.label])];
+    const micOpts = [["", "Default microphone"], ...mics2.filter((m) => m.id && m.id !== "default").map((m) => [m.id, m.label])];
     const outOpts = [["", "Default speaker"], ...outs.filter((m) => m.id && m.id !== "default").map((m) => [m.id, m.label])];
     const unusedBytes = (unused || []).reduce((s, t) => s + takeBytes(t), 0);
     root.innerHTML = `${pageHead("Settings", "Saved on this device")}
@@ -12830,7 +12863,7 @@ function mountSettings(el2) {
         <div class="lb-row"><span><b>Microphone access</b><small>${perm === "granted" ? "Allowed" : perm === "denied" ? "Blocked. Allow it in your browser or phone settings." : "Not allowed yet"}</small></span>
           ${perm === "granted" ? `<span class="lb-ok">${icon("check")}</span>` : `<button class="key" data-a="allow">${icon("mic")}Allow</button>`}</div>
         <label class="lb-field"><span>Microphone</span><select class="tsel" data-sel="micId">${micOpts.map(([v, n]) => `<option value="${esc(v)}" ${pref("micId", "") === v ? "selected" : ""}>${esc(n)}</option>`).join("")}</select></label>
-        ${mics.length && !mics.some((m) => m.label && m.label !== "Microphone") ? '<p class="hint">Allow the microphone to see each one by name.</p>' : ""}
+        ${mics2.length && !mics2.some((m) => m.label && m.label !== "Microphone") ? '<p class="hint">Allow the microphone to see each one by name.</p>' : ""}
         ${sinkOk() ? `<label class="lb-field"><span>Play sound through</span><select class="tsel" data-sel="outputId">${outOpts.map(([v, n]) => `<option value="${esc(v)}" ${pref("outputId", "") === v ? "selected" : ""}>${esc(n)}</option>`).join("")}</select></label>` : '<p class="hint lb-note">Choosing a speaker is not supported in this browser. Use your phone or computer sound settings, or plug in headphones.</p>'}
         ${sw("monitor", "Hear yourself while recording", "Headphone monitoring. Only with headphones, or the speaker feeds back into the mic.")}`)}
 
@@ -12964,7 +12997,7 @@ function mountSettings(el2) {
     switch (b.dataset.a) {
       case "allow": {
         try {
-          const s = await navigator.mediaDevices.getUserMedia({ audio: true });
+          const s = await openMicStream({ audio: true });
           s.getTracks().forEach((x) => x.stop());
           toast("Microphone allowed");
         } catch (err) {
