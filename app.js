@@ -2820,6 +2820,7 @@ var P = {
   album: ["", '<circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="2.5"/><path d="M12 3.5a8.5 8.5 0 0 1 8.5 8.5"/>'],
   folder: ["", '<path d="M3.5 7A1.5 1.5 0 0 1 5 5.5h4.5l2 2.5H19A1.5 1.5 0 0 1 20.5 9.5V18a1.5 1.5 0 0 1-1.5 1.5H5A1.5 1.5 0 0 1 3.5 18z"/>'],
   pen: ["", '<path d="M4.5 19.5 5.5 15 15.8 4.7a2 2 0 0 1 2.9 0l.6.6a2 2 0 0 1 0 2.9L9 18.5z"/><path d="m14 6.5 3.5 3.5"/>'],
+  help: ["", '<circle cx="12" cy="12" r="8.5"/><path d="M9.6 9.5a2.5 2.5 0 0 1 4.8.9c0 1.7-2.4 2.2-2.4 3.6"/><circle cx="12" cy="16.9" r=".6" fill="currentColor"/>'],
   gear: ["", '<circle cx="12" cy="12" r="3"/><path d="M12 3.5v2.2M12 18.3v2.2M20.5 12h-2.2M5.7 12H3.5M18 6l-1.6 1.6M7.6 16.4 6 18M18 18l-1.6-1.6M7.6 7.6 6 6"/>'],
   wave: ["", '<path d="M3.5 12h1.5M7 8v8M10.5 5v14M14 9v6M17.5 7v10M20.5 12h-1"/>'],
   grid: ["", '<rect x="4" y="4" width="6.5" height="6.5" rx="1.6"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="1.6"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="1.6"/><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.6"/>'],
@@ -5047,7 +5048,8 @@ var SECTIONS = [
   { id: "sounds", label: "Sound Library", short: "Sounds", icon: "wave" },
   { id: "projects", label: "Projects", icon: "folder" },
   { id: "lyrics", label: "Lyrics & Artwork", short: "Lyrics", icon: "pen" },
-  { id: "settings", label: "Settings", icon: "gear" }
+  { id: "settings", label: "Settings", icon: "gear" },
+  { id: "guide", label: "How to use", short: "Guide", icon: "help" }
 ];
 var SECTION = Object.fromEntries(SECTIONS.map((s) => [s.id, s]));
 var BOTTOM = ["home", "beat", "studio", "sing"];
@@ -13060,6 +13062,198 @@ function mountSettings(el2) {
   };
 }
 
+// app/js/ui/guide.js
+var BODY = `
+  <section class="gd-sec" id="gd-start"><div class="tag" style="--c:var(--grn)">Get started</div>
+  <h2>Put it on your phone first</h2>
+  <ol>
+    <li>Open the BiggieBeats link in <b>Safari</b>.</li>
+    <li>Tap <b>Share</b>, then <b>Add to Home Screen</b>.</li>
+    <li>From now on, open BiggieBeats from its icon. That keeps your songs safe, because iPhone can clear data for websites in a normal tab.</li>
+  </ol>
+  <h3>Finding your way around</h3>
+  <ul>
+    <li>The bar at the bottom has <b>Home</b>, <b>Beat</b>, <b>Studio</b>, <b>Sing</b> and <b>More</b>. More has everything else: My Songs, My Albums, Sound Library, Projects, Lyrics and Artwork, Settings, and this guide (How to use).</li>
+    <li>At the top you will see the song name (tap it to switch songs), <b>Play</b>, <b>Record</b>, the tempo and key, <b>Undo</b> and <b>Redo</b>, and <b>Export</b> (the share arrow).</li>
+    <li>Everything saves by itself as you work. You never need a Save button.</li>
+  </ul>
+  <div class="tip"><p><b>Use headphones when you record.</b> They keep the beat out of your vocal, so it sounds clean.</p></div></section>
+  <section class="gd-sec" id="gd-beat"><div class="row">
+    <div>
+      <div class="tag" style="--c:var(--red)">Beat Maker</div>
+      <h2>Make a beat</h2><button class="key gd-go" data-go="beat" data-sub="beat">${icon("play")}Open the Beat Maker</button>
+      <ol>
+        <li>Tap <b>Beat</b> in the bottom bar. The tabs across the top are <b>Beat</b>, <b>Pads</b>, <b>Keys</b>, <b>Mix</b> and <b>Song</b>.</li>
+        <li>Pick a sound at the top (Kick, Snare, Clap, Hi-Hat, 808 and more).</li>
+        <li>Tap the 16 squares to turn steps on and off. Drag across them to paint a whole row.</li>
+        <li>Hold a step to change its note, how hard it hits, or add a roll.</li>
+        <li>Press <b>Play</b> to hear it loop. Stuck? Tap <b>Inspire</b> for a fresh idea, then Undo if you don't like it.</li>
+      </ol>
+      <p><b>A, B, C and D</b> are four patterns. Make a verse beat in A and a bigger chorus beat in B. The <b>Pads</b> tab lets you play the sounds live with your fingers.</p>
+      <p>The <b>Song</b> tab puts your patterns in order (like A, A, B, B) so the beat changes as the song goes. Turn on <b>Play the song</b> to hear the whole thing.</p>
+    </div>
+    <figure class="phone"><img src="guide-beat.webp" loading="lazy" width="390" height="844" alt="The Beat Maker with 16 step pads, track buttons and pattern buttons A to D"></figure>
+  </div></section>
+  <section class="gd-sec" id="gd-keys"><div class="row">
+    <div>
+      <div class="tag" style="--c:var(--blu)">Instruments</div>
+      <h2>Add piano, guitar, bass and more</h2><button class="key gd-go" data-go="beat" data-sub="keys">${icon("play")}Open Keys</button>
+      <p>The <b>Keys</b> tab adds real instruments: grand piano, electric piano, acoustic and electric guitar, bass, 808, strings, organ, bells, pads, synths, and more.</p>
+      <ol>
+        <li>Tap <b>Add instrument</b> and pick one. You can hear each one before you choose.</li>
+        <li>In the piano roll, tap to add a note. Drag a note to move it, drag its right edge to make it longer, and tap it again to remove it.</li>
+        <li>The shaded rows are the notes that fit your song's key, so it's hard to sound wrong.</li>
+      </ol>
+      <p>Don't know any chords? Tap <b>Quick start: chords and bass</b>. The writing helpers (Chords, Bassline, and a melody idea) write real notes you can then change.</p>
+      <div class="tip" style="--c:var(--blu)"><p><b>Click</b> turns on a metronome so you can stay in time.</p></div>
+    </div>
+    <figure class="phone"><img src="guide-keys.webp" loading="lazy" width="390" height="844" alt="The piano roll with bass and acoustic guitar tracks"></figure>
+  </div></section>
+  <section class="gd-sec" id="gd-sing"><div class="row two">
+    <div>
+      <div class="tag" style="--c:var(--yel)">Sing-to-Beat</div>
+      <h2>Sing first. Get a beat built around you.</h2><button class="key gd-go" data-go="sing">${icon("play")}Open Sing-to-Beat</button>
+      <ol>
+        <li>Tap <b>Sing</b> in the bottom bar.</li>
+        <li>Tap the big mic and sing your melody with nothing playing. <b>Count-in 3, 2, 1</b> gives you a moment to get ready. Tap <b>Done</b> when you're finished. You can also import a recording instead.</li>
+        <li>BiggieBeats listens and shows what it heard: your notes, the key, the tempo, your phrases, and which parts sound like a verse or chorus.</li>
+        <li>Tap <b>Listen</b> to hear your voice with the new beat.</li>
+      </ol>
+      <h3>Make it yours</h3>
+      <ul>
+        <li><b>New idea</b> writes a different beat for the same singing.</li>
+        <li>Pick a style: Christian Pop, Christian Hip-Hop, Worship, Upbeat, Chill, Acoustic or Modern Pop.</li>
+        <li>Change the energy, the instrument for each part, the feel (half-time or double-time), the tempo, or tap any bar to change its chord.</li>
+        <li><b>Edit in Beat Maker</b> or <b>Open in Studio</b> to keep working on it. Your original vocal is never changed.</li>
+      </ul>
+      <div class="tip honest"><p><b>How it works:</b> Sing-to-Beat runs right on your phone. It measures your singing and writes an original beat using music rules and the built-in instruments. It is not a cloud AI, and nothing is uploaded.</p></div>
+    </div>
+    <figure class="phone"><img src="guide-sing-result.webp" loading="lazy" width="390" height="844" alt="Sing-to-Beat results showing the notes, key G major, tempo 96 BPM and mood"><figcaption>What it heard</figcaption></figure>
+    <figure class="phone"><img src="guide-sing-controls.webp" loading="lazy" width="390" height="844" alt="Sing-to-Beat controls for instruments and chords per bar"><figcaption>Change parts and chords</figcaption></figure>
+  </div></section>
+  <section class="gd-sec" id="gd-studio"><div class="row">
+    <div>
+      <div class="tag" style="--c:var(--pnk)">Recording Studio</div>
+      <h2>Record your vocals</h2><button class="key gd-go" data-go="studio">${icon("play")}Open the Studio</button>
+      <ol>
+        <li>Put on headphones and tap <b>Studio</b>.</li>
+        <li>Choose <b>Play the beat</b> to record over your beat, or turn it off to record with nothing playing. <b>Count-in</b> gives you one bar before it starts.</li>
+        <li>Tap <b>Record</b>. Tap <b>Pause</b> to take a breath, and <b>Stop</b> when you're done.</li>
+        <li>Your take shows up as a clip on the timeline. Record again in the same spot to make another take, then pick the best one.</li>
+      </ol>
+      <ul>
+        <li>Drag a clip to move it. Drag its edges to trim it. <b>Snap</b> keeps clips on the beat.</li>
+        <li><b>Track</b> adds more vocal tracks: double, harmony, or background vocals.</li>
+        <li><b>Import</b> brings in an audio file from your phone.</li>
+        <li><b>Hear myself</b> plays your voice in your headphones while you record.</li>
+      </ul>
+      <h3>Make your voice sound pro</h3>
+      <p>Tap <b>Sound</b> on a track for reverb, echo, EQ, compression, pitch fix (keeps you in key), noise fix (removes hiss), and doubling (a thicker, wider voice).</p>
+    </div>
+    <figure class="phone"><img src="guide-studio.webp" loading="lazy" width="390" height="844" alt="The Recording Studio with a Lead vocal track and its clips on the timeline"></figure>
+  </div></section>
+  <section class="gd-sec" id="gd-mix"><div class="row">
+    <div>
+      <div class="tag" style="--c:var(--vio)">Mixing</div>
+      <h2>Balance everything</h2><button class="key gd-go" data-go="beat" data-sub="mix">${icon("play")}Open the Mixer</button>
+      <ul>
+        <li>Open <b>Beat</b>, then the <b>Mix</b> tab.</li>
+        <li>Each sound and track has a fader for volume, a knob for left or right (pan), and <b>M</b> to mute or <b>S</b> to solo.</li>
+        <li><b>Music</b> and <b>Vocals</b> move the whole beat or all your vocals at once.</li>
+        <li>The knobs at the top add reverb, delay, punch and tone to the whole song.</li>
+      </ul>
+      <div class="tip" style="--c:var(--vio)"><p><b>Good mix trick:</b> your voice should be easy to understand. If it gets lost, turn Music down a little instead of turning Vocals up.</p></div>
+    </div>
+    <figure class="phone"><img src="guide-mix.webp" loading="lazy" width="390" height="844" alt="The mixer with faders, pan knobs and Music and Vocals sliders"></figure>
+  </div></section>
+  <section class="gd-sec" id="gd-export"><div class="row">
+    <div>
+      <div class="tag" style="--c:var(--grn)">Save and share</div>
+      <h2>Export your song</h2><button class="key gd-go" data-go="@export">${icon("play")}Open Export</button>
+      <ol>
+        <li>Tap the <b>Export</b> arrow at the top right.</li>
+        <li>Choose what to export: <b>Full song</b>, <b>Instrumental</b> (no vocals), <b>Vocals only</b>, or <b>Stems</b> (each part as its own file in a zip).</li>
+        <li>Choose <b>WAV</b> (best quality) or <b>MP3</b> (smaller files).</li>
+        <li>Tap Export, then <b>Save to phone</b>, then <b>Save to Files</b> or AirDrop.</li>
+      </ol>
+      <p>Your song stays in the app so you can keep editing it after you export.</p>
+    </div>
+    <figure class="phone"><img src="guide-export.webp" loading="lazy" width="390" height="844" alt="The Export sheet with Full song, Instrumental, Vocals only and Stems options"></figure>
+  </div></section>
+  <section class="gd-sec" id="gd-songs"><div class="row two">
+    <div>
+      <div class="tag" style="--c:var(--blu)">Songs, albums and backups</div>
+      <h2>Keep your music organized</h2><button class="key gd-go" data-go="songs">${icon("play")}Open My Songs</button>
+      <ul>
+        <li><b>My Songs</b>: play, rename, copy, delete, favorite with the heart, search, and mark a song Draft or Finished. The three dots open everything else.</li>
+        <li><b>My Albums</b>: make an album, EP or single, add songs, put them in order, and give it a title, release date and cover art.</li>
+        <li><b>Projects</b>: <b>Save</b> a version before a big change, and go back to it later if you need to. BiggieBeats also saves one every 5 minutes while you work.</li>
+      </ul>
+      <div class="tip"><p><b>Back up every week.</b> In Projects, tap <b>Back up now</b>. It saves every song, recording and cover into one file. Keep it in Files or Google Drive. <b>Restore</b> brings it all back, even on a new phone.</p></div>
+    </div>
+    <figure class="phone"><img src="guide-songs.webp" loading="lazy" width="390" height="844" alt="My Songs list with search, filters and favorites"><figcaption>My Songs</figcaption></figure>
+    <figure class="phone"><img src="guide-projects.webp" loading="lazy" width="390" height="844" alt="Projects page with Back up now, Restore and saved versions"><figcaption>Projects and backups</figcaption></figure>
+  </div></section>
+  <section class="gd-sec" id="gd-lyrics"><div class="row two">
+    <div>
+      <div class="tag" style="--c:var(--pnk)">Lyrics and artwork</div>
+      <h2>Write it down, then make the cover</h2><button class="key gd-go" data-go="lyrics">${icon("play")}Open Lyrics & Artwork</button>
+      <ul>
+        <li><b>Lyrics</b>: add a Verse, Chorus, Pre-chorus, Bridge, Hook, Intro or Outro and write in each one. Move parts up and down as the song takes shape.</li>
+        <li><b>Ideas</b>: a notebook for lines and song ideas, shared by all your songs.</li>
+        <li><b>Voice memos</b>: hum a melody or say a line before you forget it.</li>
+        <li><b>Artwork</b>: tap <b>Make artwork</b> to design your cover with colors, photos, text, shapes and graphics. <b>Save PNG</b> gives you a 3000 x 3000 image, the size music services ask for.</li>
+      </ul>
+    </div>
+    <figure class="phone"><img src="guide-lyrics.webp" loading="lazy" width="390" height="844" alt="The lyrics notebook with a verse and a chorus"><figcaption>Lyrics</figcaption></figure>
+    <figure class="phone"><img src="guide-artwork.webp" loading="lazy" width="390" height="844" alt="Artwork tab with a cover preview, Make artwork and Save PNG"><figcaption>Cover art</figcaption></figure>
+  </div></section>
+  <section class="gd-sec" id="gd-settings"><div class="row">
+    <div>
+      <div class="tag" style="--c:var(--ink2)">Settings and sounds</div>
+      <h2>Set it up your way</h2><button class="key gd-go" data-go="settings">${icon("play")}Open Settings</button>
+      <ul>
+        <li><b>Microphone</b>: tap <b>Allow</b> once, then pick which mic to use.</li>
+        <li><b>Hear yourself while recording</b>: turn on only with headphones.</li>
+        <li><b>Timing and latency</b>: if your vocals land a little late, set the <b>Recording delay fix</b> here.</li>
+        <li><b>Starting tempo and kit</b> for new songs, export choices, storage, backup reminders, Reduce motion and Larger text.</li>
+      </ul>
+      <p>The <b>Sound Library</b> (under More) lets you preview every instrument, drum sound, loop and sound effect, and import your own sounds.</p>
+    </div>
+    <figure class="phone"><img src="guide-settings.webp" loading="lazy" width="390" height="844" alt="Settings page with microphone and recording quality options"></figure>
+  </div></section>
+  <section class="gd-sec" id="gd-fix"><div class="tag" style="--c:var(--red)">Fix it fast</div>
+  <h2>If something goes wrong</h2>
+  <div class="fix">
+    <div><h3>No sound</h3><p>Turn the volume up. If it's still quiet, check that headphones or a speaker aren't connected somewhere else, then tap Play again.</p></div>
+    <div><h3>The mic won't start</h3><p>Go to the iPhone's Settings, find Safari (or BiggieBeats), and allow the Microphone. Then close BiggieBeats all the way and open it again.</p></div>
+    <div><h3>The beat is in my recording</h3><p>Wear headphones while you record, and keep Hear myself off if you're not wearing them.</p></div>
+    <div><h3>My vocal is a little late</h3><p>In Settings, under Timing and latency, set the Recording delay fix. You can also drag the clip in the Studio to line it up.</p></div>
+    <div><h3>An update isn't showing</h3><p>Close BiggieBeats all the way (swipe it up) and open it again. Updates load in the background and show up the next time.</p></div>
+    <div><h3>I want my songs on a new phone</h3><p>On the old phone: Projects, then Back up now. On the new phone: Projects, then Restore, and pick that file.</p></div>
+  </div></section>
+`;
+function mountGuide(el2) {
+  el2.innerHTML = `<div class="scroll-y guide">${pageHead("How to use BiggieBeats", "Every part of the app, one screen at a time.")}
+    <div class="chips gd-chips"><button data-jump="gd-start">Get started</button><button data-jump="gd-beat">Beats</button><button data-jump="gd-keys">Instruments</button><button data-jump="gd-sing">Sing-to-Beat</button><button data-jump="gd-studio">Recording</button><button data-jump="gd-mix">Mixing</button><button data-jump="gd-export">Save and share</button><button data-jump="gd-songs">Songs and albums</button><button data-jump="gd-lyrics">Lyrics and art</button><button data-jump="gd-settings">Settings</button><button data-jump="gd-fix">Fix it fast</button></div>${BODY}
+    <p class="gd-end">Have fun, keep creating, and make something that sounds like you.</p></div>`;
+  const sc = el2.querySelector(".scroll-y");
+  el2.addEventListener("click", (e) => {
+    const j = e.target.closest("[data-jump]");
+    if (j) {
+      const t = el2.querySelector("#" + j.dataset.jump);
+      if (t) sc.scrollTo({ top: t.offsetTop - 8, behavior: "smooth" });
+      return;
+    }
+    const g = e.target.closest("[data-go]");
+    if (!g) return;
+    if (g.dataset.go === "@export") return app.openSheet("export");
+    app.go(g.dataset.go, g.dataset.sub);
+  });
+  return { update() {
+  } };
+}
+
 // app/js/app.js
 var history = createHistory(120);
 var saveT = 0;
@@ -13250,7 +13444,8 @@ var views = {
   sounds: mountSounds($("#v-sounds")),
   projects: mountProjects($("#v-projects")),
   lyrics: mountLyrics($("#v-lyrics")),
-  settings: mountSettings($("#v-settings"))
+  settings: mountSettings($("#v-settings")),
+  guide: mountGuide($("#v-guide"))
 };
 app.views = views;
 globalThis.BiggieBeats = app;
