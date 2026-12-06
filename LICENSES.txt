@@ -100,3 +100,17 @@ INCLUDING ANY GENERAL, SPECIAL, INDIRECT, INCIDENTAL, OR CONSEQUENTIAL
 DAMAGES, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING
 FROM, OUT OF THE USE OR INABILITY TO USE THE FONT SOFTWARE OR FROM
 OTHER DEALINGS IN THE FONT SOFTWARE.
+
+
+==============================================================
+MP3 encoder (lame.min.js): lamejs 1.2.1
+==============================================================
+
+lamejs is a JavaScript port of LAME, the MP3 encoder (https://lame.sourceforge.io).
+Copyright (c) the LAME project and the lamejs authors (https://github.com/zhuker/lamejs).
+Licensed under the GNU Lesser General Public License, version 3 (LGPL-3.0):
+https://www.gnu.org/licenses/lgpl-3.0.html
+
+BiggieBeats loads lame.min.js as a separate, unmodified file, only when you export an MP3.
+You may replace that file with your own build of lamejs. The lamejs source code is
+available from https://github.com/zhuker/lamejs and from the npm package "lamejs".

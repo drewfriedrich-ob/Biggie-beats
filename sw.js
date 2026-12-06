@@ -1,10 +1,10 @@
 // BiggieBeats service worker: works offline after the first visit.
 // The app is served from cache and refreshed in the background, so updates show
 // up on the next launch. The sound pack is cache-first.
-const CACHE = 'biggiebeats-v2';
+const CACHE = 'biggiebeats-v3';
 const CORE = [
   './', 'index.html', 'app.css', 'app.js', 'manifest.webmanifest', 'archivo-var.woff2', 'sounds.bin',
-  'icon-192.png', 'icon-512.png', 'maskable-512.png', 'apple-touch-icon.png', 'favicon-64.png',
+  'icon-192.png', 'icon-512.png', 'maskable-512.png', 'apple-touch-icon.png', 'favicon-64.png', 'lame.min.js',
 ];
 
 self.addEventListener('install', (e) => {
